@@ -1,0 +1,151 @@
+#task 1
+create schema pandemic;
+use pandemic;
+
+select count(*)
+from infectious_cases;
+
+create table infectious_cases_clean as
+select
+	Entity,
+    nullif(Code, '') as Code,
+    cast(nullif(Year, '') as unsigned) as Year,
+    cast(nullif(Number_yaws, '')as unsigned ) as Number_yaws,
+    cast(nullif(polio_cases, '') as unsigned) as polio_cases,
+    cast(nullif(cases_guinea_worm, '')as unsigned) as cases_guinea_worm,
+    cast(nullif(Number_rabies, '') as decimal(15,6)) as Number_rabies,
+    cast(nullif(Number_malaria, '') as decimal(15,6)) as Number_malaria,
+	cast(nullif(Number_hiv, '') as decimal(15,6)) as Number_hiv,
+    cast(nullif(Number_tuberculosis, '') as decimal(15,6)) as Number_tuberculosis,
+	cast(nullif(Number_smallpox, '') as decimal(15,6)) as Number_smallpox,
+    cast(nullif(Number_cholera_cases, '') as decimal(15,6)) as Number_cholera_cases
+from infectious_cases;
+
+select count(*)
+from infectio;
+
+
+
+#task 2
+
+use pandemic;
+
+select count(*)
+from infectious_cases_clean;
+
+create table entities (
+	id int auto_increment primary key,
+    entity_name varchar(100),
+    code varchar(10)
+);
+
+create table infectious_stats (
+	id int auto_increment primary key,
+    entity_id int,
+    year int,
+    number_yaws int,
+    polio_cases int,
+    cases_guinea_worm int,
+    number_rabies decimal(15,6),
+    number_malaria decimal(15,6),
+    number_hiv decimal(15,6),
+    number_tuberculosis decimal(15,6),
+    number_smallpox decimal(15,6),
+    number_cholera_cases decimal(15,6),
+    foreign key (entity_id) references entities(id)
+);
+
+insert into entities (entity_name, code)
+select distinct Entity, Code
+from infectious_cases_clean;
+
+insert into infectious_stats (
+    entity_id,
+    year,
+    number_yaws,
+    polio_cases,
+    cases_guinea_worm,
+    number_rabies,
+    number_malaria,
+    number_hiv,
+    number_tuberculosis,
+    number_smallpox,
+    number_cholera_cases
+)
+select
+    e.id,
+    ic.year,
+    ic.number_yaws,
+    ic.polio_cases,
+    ic.cases_guinea_worm,
+    ic.number_rabies,
+    ic.number_malaria,
+    ic.number_hiv,
+    ic.number_tuberculosis,
+    ic.number_smallpox,
+    ic.number_cholera_cases
+from infectious_cases_clean ic
+join entities e
+    on ic.Entity = e.entity_name
+   and (ic.Code <=> e.code);
+   
+   
+select count(*) from infectious_stats;
+select count(*) from infectious_cases_clean;
+
+#task 3
+select 
+	e.entity_name,
+    e.code,
+	avg(i.number_rabies) as avg_rabies,
+    min(i.number_rabies) as min_rabies,
+    max(i.number_rabies) as max_rabies,
+    sum(i.number_rabies) as sum_rabies
+from infectious_stats i
+join entities e on i.entity_id = e.id
+where i.number_rabies is not null
+group by e.entity_name, e.code
+order by avg_rabies desc
+limit 10;
+
+
+
+#task 4 
+select 
+	year,
+    str_to_date(concat(year, '-01-01'), '%Y-%m-%d') AS start_of_year,
+    current_date() as curr_date,
+    timestampdiff(
+    year, 
+    str_to_date(concat(year, '-01-01'), '%Y-%m-%d'),
+    current_date()
+    ) as year_diff
+from infectious_stats;
+
+
+#task 5 
+use pandemic;
+
+delimiter //
+create function year_diff(input_year int)
+returns int
+deterministic
+begin
+	return timestampdiff(
+		year,
+		makedate(input_year, 1),
+		current_date()
+    );
+end //
+delimiter ;
+
+select 
+	year,
+    year_diff(year) as diff_years
+from infectious_stats
+limit 10;
+    
+
+
+
+
